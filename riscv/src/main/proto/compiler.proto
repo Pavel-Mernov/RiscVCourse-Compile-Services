@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package riscvcourse.compiler.v1;
+option java_package = "ru.riscvcourse.compiler.rpc";
+option java_multiple_files = true;
+
+service Compiler {
+  rpc Compile(CompileRequest) returns (CompileResponse);
+}
+
+message CompileRequest {
+  string code = 1;
+  string input = 2;
+  string filename = 3;
+  optional uint32 timeout_ms = 4;
+}
+
+message CompileResponse {
+  string output = 1;
+  string error = 2;
+  repeated RegisterState registers = 3;
+}
+
+message RegisterState {
+  string bank = 1;
+  string name = 2;
+  string hex_value = 3;
+}
