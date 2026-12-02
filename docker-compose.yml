@@ -20,6 +20,7 @@ services:
       - proxy
       - ccpp-backend
       - csharp-backend
+      - jvm-backend
 
   compiler:
     build:
@@ -113,12 +114,31 @@ services:
     networks:
       - csharp-backend
 
+  jvm-compiler:
+    build: ./jvm
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 192
+    mem_limit: 768m
+    cpus: 2.0
+    networks:
+      - jvm-backend
+
 networks:
   proxy:
     driver: bridge
   ccpp-backend:
     internal: true
   csharp-backend:
+    internal: true
+  jvm-backend:
     internal: true
 
 volumes:

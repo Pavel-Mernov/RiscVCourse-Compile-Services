@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package riscvcourse.jvm.v1;
+option java_package = "ru.riscvcourse.jvm.rpc";
+option java_multiple_files = true;
+
+service Compiler {
+  rpc Compile(CompileRequest) returns (CompileResponse);
+}
+
+enum Language {
+  LANGUAGE_UNSPECIFIED = 0;
+  LANGUAGE_JAVA = 1;
+  LANGUAGE_KOTLIN = 2;
+}
+
+message CompileRequest {
+  Language language = 1;
+  string code = 2;
+  string filename = 3;
+}
+
+message CompileResponse {
+  bool success = 1;
+  string diagnostics = 2;
+  bytes jar = 3;
+}

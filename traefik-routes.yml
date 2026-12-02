@@ -1,5 +1,11 @@
 http:
   routers:
+    jvm:
+      rule: "Host(`java.riscvcourse.ru`) && Path(`/riscvcourse.jvm.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: jvm
+      tls:
+        certResolver: myresolver
     csharp:
       rule: "Host(`cs.riscvcourse.ru`) && Path(`/riscvcourse.csharp.v1.Compiler/Compile`)"
       entryPoints: [websecure]
@@ -31,6 +37,10 @@ http:
       tls:
         certResolver: myresolver
   services:
+    jvm:
+      loadBalancer:
+        servers:
+          - url: h2c://jvm-compiler:8080
     csharp:
       loadBalancer:
         servers:
