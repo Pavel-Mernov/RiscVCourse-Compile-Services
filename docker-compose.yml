@@ -18,6 +18,7 @@ services:
       - letsencrypt:/letsencrypt
     networks:
       - proxy
+      - ccpp-backend
 
   compiler:
     build:
@@ -80,9 +81,28 @@ services:
     networks:
       - proxy
 
+  ccpp-compiler:
+    build: ./ccpp
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 384m
+    cpus: 1.0
+    networks:
+      - ccpp-backend
+
 networks:
   proxy:
     driver: bridge
+  ccpp-backend:
+    internal: true
 
 volumes:
   letsencrypt:
