@@ -19,6 +19,7 @@ services:
     networks:
       - proxy
       - ccpp-backend
+      - csharp-backend
 
   compiler:
     build:
@@ -98,10 +99,26 @@ services:
     networks:
       - ccpp-backend
 
+  csharp-compiler:
+    build: ./csharp
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 384m
+    cpus: 1.0
+    networks:
+      - csharp-backend
+
 networks:
   proxy:
     driver: bridge
   ccpp-backend:
+    internal: true
+  csharp-backend:
     internal: true
 
 volumes:

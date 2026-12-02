@@ -1,5 +1,11 @@
 http:
   routers:
+    csharp:
+      rule: "Host(`cs.riscvcourse.ru`) && Path(`/riscvcourse.csharp.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: csharp
+      tls:
+        certResolver: myresolver
     ccpp:
       rule: "Host(`ccpp.riscvcourse.ru`) && Path(`/riscvcourse.ccpp.v1.Compiler/Compile`)"
       entryPoints: [websecure]
@@ -25,6 +31,10 @@ http:
       tls:
         certResolver: myresolver
   services:
+    csharp:
+      loadBalancer:
+        servers:
+          - url: h2c://csharp-compiler:8080
     ccpp:
       loadBalancer:
         servers:
