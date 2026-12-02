@@ -24,6 +24,37 @@ services:
     networks:
       - proxy
 
+  python-compiler:
+    build:
+      context: ./python
+    container_name: python-compiler
+    restart: unless-stopped
+    environment:
+      MAX_CONCURRENT_COMPILATIONS: ${PYTHON_MAX_CONCURRENT_COMPILATIONS:-2}
+      COMPILATION_QUEUE_CAPACITY: ${PYTHON_COMPILATION_QUEUE_CAPACITY:-32}
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "1.0"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.python-compiler.rule=Host(`python.riscvcourse.ru`) && (PathPrefix(`/riscvcourse.compiler.v1.Compiler/`) || Path(`/health`))"
+      - "traefik.http.routers.python-compiler.entrypoints=websecure"
+      - "traefik.http.routers.python-compiler.tls.certresolver=myresolver"
+      - "traefik.http.services.python-compiler.loadbalancer.server.port=8000"
+    networks:
+      - proxy
+
 networks:
   proxy:
     external: true
