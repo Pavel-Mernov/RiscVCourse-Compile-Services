@@ -3,6 +3,7 @@
 Independent compilation services live in their own subdirectories.
 
 - [`riscv/`](riscv/) — Spring Boot/Kotlin RISC-V compiler powered by RARS.
+- [`asm/`](asm/) — C++ native gRPC service for NASM x86-64 and register traces.
 - [`python/`](python/) — sandboxed FastAPI Python 3 compiler with the same gRPC-Web contract.
 
 The root `docker-compose.yml` deploys the services and points each build at its subdirectory.

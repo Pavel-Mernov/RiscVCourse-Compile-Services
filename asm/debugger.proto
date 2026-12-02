@@ -1,0 +1,19 @@
+syntax = "proto3";
+package riscvcourse.x86.v1;
+import "compiler.proto";
+service Debugger {
+  rpc Trace(TraceRequest) returns (TraceResponse);
+}
+message TraceRequest {
+  riscvcourse.compiler.v1.CompileRequest program = 1;
+  uint32 max_steps = 2;
+}
+message Snapshot {
+  uint32 step = 1;
+  repeated riscvcourse.compiler.v1.RegisterState registers = 2;
+}
+message TraceResponse {
+  riscvcourse.compiler.v1.CompileResponse result = 1;
+  repeated Snapshot snapshots = 2;
+  bool finished = 3;
+}

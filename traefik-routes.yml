@@ -1,5 +1,11 @@
 http:
   routers:
+    asm:
+      rule: "Host(`asm.riscvcourse.ru`) && (Path(`/riscvcourse.compiler.v1.Compiler/Compile`) || Path(`/riscvcourse.x86.v1.Debugger/Trace`))"
+      entryPoints: [websecure]
+      service: asm
+      tls:
+        certResolver: myresolver
     riscv:
       rule: "Host(`riscv.riscvcourse.ru`) && Path(`/riscvcourse.compiler.v1.Compiler/Compile`)"
       entryPoints: [websecure]
@@ -13,6 +19,10 @@ http:
       tls:
         certResolver: myresolver
   services:
+    asm:
+      loadBalancer:
+        servers:
+          - url: h2c://asm-compiler:8080
     riscv:
       loadBalancer:
         servers:
