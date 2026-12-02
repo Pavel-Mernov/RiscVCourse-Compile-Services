@@ -64,6 +64,8 @@ services:
           cpus: "1.0"
     networks:
       - proxy
+    ports:
+      - "${PYTHON_BIND_IP:?Set PYTHON_BIND_IP}:8000:8000"
 
   asm-compiler:
     build:
