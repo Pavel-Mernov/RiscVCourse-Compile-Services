@@ -2,7 +2,8 @@ FROM gradle:8.14-jdk21 AS builder
 WORKDIR /workspace
 COPY settings.gradle.kts build.gradle.kts ./
 COPY src ./src
-RUN gradle bootJar copyToolchain --no-daemon
+RUN --mount=type=cache,target=/home/gradle/.gradle \
+    gradle bootJar copyToolchain --no-daemon --info --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
 
 FROM eclipse-temurin:21-jdk-jammy
 WORKDIR /app
