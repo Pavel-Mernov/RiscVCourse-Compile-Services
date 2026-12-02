@@ -1,4 +1,24 @@
 services:
+  traefik:
+    image: traefik:v3
+    restart: unless-stopped
+    command:
+      - --providers.file.filename=/etc/traefik/routes.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.myresolver.acme.email=${ACME_EMAIL:?Set ACME_EMAIL in .env}
+      - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.myresolver.acme.httpchallenge.entrypoint=web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik-routes.yml:/etc/traefik/routes.yml:ro
+      - letsencrypt:/letsencrypt
+    networks:
+      - proxy
+
   compiler:
     build:
       context: ./riscv
@@ -14,13 +34,6 @@ services:
         limits:
           memory: 512M
           cpus: "1.0"
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.riscv-compiler.rule=Host(`riscv.riscvcourse.ru`) && PathPrefix(`/riscvcourse.compiler.v1.Compiler/`)"
-      - "traefik.http.services.riscv-compiler.loadbalancer.server.scheme=h2c"
-      - "traefik.http.routers.riscv-compiler.entrypoints=websecure"
-      - "traefik.http.routers.riscv-compiler.tls.certresolver=myresolver"
-      - "traefik.http.services.riscv-compiler.loadbalancer.server.port=8080"
     networks:
       - proxy
 
@@ -46,16 +59,12 @@ services:
         limits:
           memory: 384M
           cpus: "1.0"
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.python-compiler.rule=Host(`python.riscvcourse.ru`) && (PathPrefix(`/riscvcourse.compiler.v1.Compiler/`) || Path(`/health`))"
-      - "traefik.http.routers.python-compiler.entrypoints=websecure"
-      - "traefik.http.routers.python-compiler.tls.certresolver=myresolver"
-      - "traefik.http.services.python-compiler.loadbalancer.server.port=8000"
     networks:
       - proxy
 
 networks:
   proxy:
-    external: true
-    name: ${TRAEFIK_NETWORK:-riscvcourse_default}
+    driver: bridge
+
+volumes:
+  letsencrypt:

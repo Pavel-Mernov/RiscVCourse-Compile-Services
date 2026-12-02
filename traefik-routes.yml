@@ -1,0 +1,23 @@
+http:
+  routers:
+    riscv:
+      rule: "Host(`riscv.riscvcourse.ru`) && Path(`/riscvcourse.compiler.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: riscv
+      tls:
+        certResolver: myresolver
+    python-health:
+      rule: "Host(`python.riscvcourse.ru`) && Path(`/health`) && Method(`GET`)"
+      entryPoints: [websecure]
+      service: python
+      tls:
+        certResolver: myresolver
+  services:
+    riscv:
+      loadBalancer:
+        servers:
+          - url: h2c://compiler:8080
+    python:
+      loadBalancer:
+        servers:
+          - url: http://python-compiler:8000

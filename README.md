@@ -6,3 +6,20 @@ Independent compilation services live in their own subdirectories.
 - [`python/`](python/) — sandboxed FastAPI Python 3 compiler with the same gRPC-Web contract.
 
 The root `docker-compose.yml` deploys the services and points each build at its subdirectory.
+
+## Dedicated compiler VM
+
+Point the DNS records of the compiler domains you are moving to the VM.
+Allow inbound TCP 80 and 443. Set `ACME_EMAIL` in the repository's `.env`,
+then start the stack:
+
+```sh
+docker compose up -d --build
+docker compose ps
+curl -fsS https://python.riscvcourse.ru/health
+```
+
+Compose creates its own bridge network and Traefik stores Let's Encrypt
+certificates in the `letsencrypt` volume. Only Traefik publishes host ports.
+RISC-V retains its public Compile RPC. The Python domain exposes only
+`GET /health` until the execution worker has a trusted isolation boundary.
