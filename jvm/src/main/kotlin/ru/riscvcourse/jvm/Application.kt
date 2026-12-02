@@ -29,7 +29,7 @@ class Application {
     fun grpcServer(): Server = Server.builder()
         .http(8080)
         .maxRequestLength(80 * 1024L)
-        .requestTimeoutMillis(25_000)
+        .requestTimeoutMillis(65_000)
         .service(GrpcService.builder().addService(CompilerService())
             .useBlockingTaskExecutor(true).build())
         .build()
@@ -56,6 +56,11 @@ private class CompilerService : CompilerGrpc.CompilerImplBase() {
             }
         }
         val filename = request.filename.ifEmpty { "Main.$extension" }
+        val timeoutMs = if (request.hasTimeoutMs()) request.timeoutMs else 25_000
+        if (timeoutMs !in 1..60_000) {
+            observer.onError(Status.INVALID_ARGUMENT.withDescription("timeout_ms must be 1 to 60000").asRuntimeException())
+            return
+        }
         if (!Regex("[A-Za-z_][A-Za-z0-9_]{0,79}\\.$extension").matches(filename) ||
             request.code.isBlank() || request.code.toByteArray().size > 64 * 1024) {
             observer.onError(Status.INVALID_ARGUMENT.withDescription("Invalid source or filename").asRuntimeException())
@@ -66,7 +71,7 @@ private class CompilerService : CompilerGrpc.CompilerImplBase() {
             return
         }
         try {
-            val result = compileSource(request.code, filename, extension)
+            val result = compileSource(request.code, filename, extension, timeoutMs)
             observer.onNext(result)
             observer.onCompleted()
         } catch (error: StatusRuntimeException) {
@@ -79,7 +84,7 @@ private class CompilerService : CompilerGrpc.CompilerImplBase() {
         }
     }
 
-    private fun compileSource(code: String, filename: String, extension: String): CompileResponse {
+    private fun compileSource(code: String, filename: String, extension: String, timeoutMs: Int): CompileResponse {
         val directory = Files.createTempDirectory("jvm-compile-")
         try {
             Files.writeString(directory.resolve(filename), code)
@@ -102,11 +107,13 @@ private class CompilerService : CompilerGrpc.CompilerImplBase() {
                 .start()
             process.outputStream.close()
             try {
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
-                while (!process.waitFor(100, TimeUnit.MILLISECONDS)) {
+                val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
+                while (true) {
                     if (context.isCancelled) throw Status.CANCELLED.asRuntimeException()
-                    if (System.nanoTime() >= deadline)
-                        throw Status.DEADLINE_EXCEEDED.withDescription("Compilation exceeded 15 seconds").asRuntimeException()
+                    val remaining = deadline - System.nanoTime()
+                    if (remaining <= 0)
+                        throw Status.DEADLINE_EXCEEDED.withDescription("Compilation time limit exceeded").asRuntimeException()
+                    if (process.waitFor(minOf(remaining, TimeUnit.MILLISECONDS.toNanos(100)), TimeUnit.NANOSECONDS)) break
                 }
                 val raw = Files.newInputStream(diagnostics).use { it.readNBytes(32 * 1024 + 1) }
                 val messages = raw.decodeToString(endIndex = minOf(raw.size, 32 * 1024)) +

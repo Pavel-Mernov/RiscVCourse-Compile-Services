@@ -28,4 +28,4 @@ The emulator handles stdin reads to stack memory, stdout/stderr writes and
 exit in-process, and does not forward syscalls to the host. It does not load
 ELF files or provide a Linux userspace. NASM preprocessing and external
 includes are disabled. Programs are limited to 10 KiB of source, 64 KiB of
-binary and 64 KiB per I/O stream. The timeout defaults to 2 seconds.
+binary and 64 KiB per I/O stream. The emulation timeout defaults to 25 seconds.

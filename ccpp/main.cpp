@@ -47,9 +47,9 @@ std::string read_file(const std::string& path, size_t limit) {
 }
 
 int run_compiler(bool cpp, const std::string& source, const std::string& object,
-                 const std::string& diagnostics) {
+                 const std::string& diagnostics, unsigned timeout_ms) {
     std::vector<std::string> arguments{
-        "/usr/bin/timeout", "--kill-after=1s", "5s",
+        "/usr/bin/timeout", "--kill-after=1s", std::to_string(timeout_ms / 1000.0) + "s",
         "/usr/bin/prlimit", "--as=268435456", "--fsize=1048576", "--core=0", "--",
         cpp ? "/usr/bin/g++" : "/usr/bin/gcc",
         cpp ? "-std=c++20" : "-std=c17",
@@ -90,6 +90,9 @@ class Compiler final : public rpc::Compiler::Service {
             return {grpc::StatusCode::INVALID_ARGUMENT, "Select LANGUAGE_C or LANGUAGE_CPP"};
         if (request->code().empty() || request->code().size() > source_limit)
             return {grpc::StatusCode::INVALID_ARGUMENT, "Source must be 1 to 65536 bytes"};
+        const auto timeout_ms = request->has_timeout_ms() ? request->timeout_ms() : 25000;
+        if (timeout_ms == 0 || timeout_ms > 60000)
+            return {grpc::StatusCode::INVALID_ARGUMENT, "timeout_ms must be 1 to 60000"};
 
         std::unique_lock lock(slot_, std::try_to_lock);
         if (!lock) return {grpc::StatusCode::RESOURCE_EXHAUSTED, "Compiler busy"};
@@ -104,8 +107,10 @@ class Compiler final : public rpc::Compiler::Service {
             if (!(std::ofstream(source, std::ios::binary) << request->code()))
                 throw std::runtime_error("cannot write source");
 
-            const auto exit_code = run_compiler(cpp, source, object, diagnostics);
+            const auto exit_code = run_compiler(cpp, source, object, diagnostics, timeout_ms);
             if (context->IsCancelled()) return {grpc::StatusCode::CANCELLED, "Request cancelled"};
+            if (exit_code == 124 || exit_code == 137)
+                return {grpc::StatusCode::DEADLINE_EXCEEDED, "Compilation time limit exceeded"};
             auto messages = read_file(diagnostics, diagnostic_limit + 1);
             if (messages.size() > diagnostic_limit) {
                 messages.resize(diagnostic_limit);
@@ -120,7 +125,6 @@ class Compiler final : public rpc::Compiler::Service {
                 if (static_cast<unsigned char>(character) >= 128) character = '?';
 
             if (exit_code != 0) {
-                if (exit_code == 124 || exit_code == 137) messages += "\nCompilation timed out\n";
                 if (messages.empty()) messages = "Compilation failed or exceeded a resource limit";
             } else {
                 auto artifact = read_file(object, artifact_limit + 1);

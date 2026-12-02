@@ -14,6 +14,7 @@ enum Language {
 message CompileRequest {
   Language language = 1;
   string code = 2;
+  optional uint32 timeout_ms = 3;
 }
 
 message CompileResponse {

@@ -44,12 +44,15 @@ public sealed class CompilerService : Compiler.CompilerBase
     {
         if (string.IsNullOrWhiteSpace(request.Code) || Encoding.UTF8.GetByteCount(request.Code) > MaxSourceBytes)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Source must contain 1 to 65536 UTF-8 bytes"));
+        var timeoutMs = request.HasTimeoutMs ? request.TimeoutMs : 25_000u;
+        if (timeoutMs is < 1 or > 60_000)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "timeout_ms must be 1 to 60000"));
 
         if (!await slot.WaitAsync(0, context.CancellationToken))
             throw new RpcException(new Status(StatusCode.ResourceExhausted, "Compiler busy"));
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        timeout.CancelAfter(TimeSpan.FromMilliseconds(timeoutMs));
         try
         {
             var source = CSharpSyntaxTree.ParseText(request.Code, new CSharpParseOptions(LanguageVersion.CSharp13),
@@ -83,7 +86,7 @@ public sealed class CompilerService : Compiler.CompilerBase
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !context.CancellationToken.IsCancellationRequested)
         {
-            throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Compilation exceeded five seconds"));
+            throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Compilation time limit exceeded"));
         }
         finally
         {

@@ -11,6 +11,12 @@ Independent compilation services live in their own subdirectories.
 
 The root `docker-compose.yml` deploys the services and points each build at its subdirectory.
 
+All Compile RPCs accept an optional `timeout_ms` (`timeoutMs` in protobuf JSON).
+The default is 25,000 ms. Explicit limits must be between 1 and 60,000 ms.
+RISC-V, Python, and x86-64 ASM apply it to program execution. The C/C++,
+C#, and Java/Kotlin services apply it to compilation and return
+`DEADLINE_EXCEEDED` when that limit is reached.
+
 ## Dedicated compiler VM
 
 Point the DNS records of the compiler domains you are moving to the VM.

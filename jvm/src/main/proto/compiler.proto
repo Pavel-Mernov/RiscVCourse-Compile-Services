@@ -18,6 +18,7 @@ message CompileRequest {
   Language language = 1;
   string code = 2;
   string filename = 3;
+  optional uint32 timeout_ms = 4;
 }
 
 message CompileResponse {

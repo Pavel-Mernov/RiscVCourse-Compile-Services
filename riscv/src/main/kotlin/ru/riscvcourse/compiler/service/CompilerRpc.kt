@@ -31,9 +31,9 @@ class CompilerRpc(
     override fun compile(request: CompileRequest, observer: StreamObserver<CompileResponse>) {
         val call = observer as ServerCallStreamObserver<CompileResponse>
         val timeout = if (request.hasTimeoutMs()) {
-            Integer.toUnsignedLong(request.timeoutMs).coerceAtMost(60_000)
+            Integer.toUnsignedLong(request.timeoutMs)
         } else {
-            10_000
+            25_000
         }
         val command = try {
             CompilationCommand(request.code, request.input, request.filename, timeout)

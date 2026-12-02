@@ -28,4 +28,4 @@ grpcurl -import-path jvm/src/main/proto -proto compiler.proto \
 Both calls should return `success: true` and a base64 `jar`. The default
 filename is `Main.java` or `Main.kt`. For a different public Java class,
 set `filename` to its matching Java filename. Requests are limited to
-64 KiB of source and 15 seconds of compiler time.
+64 KiB of source. Compiler time defaults to 25 seconds.

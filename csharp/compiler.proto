@@ -8,6 +8,7 @@ service Compiler {
 
 message CompileRequest {
   string code = 1;
+  optional uint32 timeout_ms = 2;
 }
 
 message CompileResponse {

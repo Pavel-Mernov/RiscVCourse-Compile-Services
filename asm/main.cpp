@@ -211,13 +211,11 @@ Status run(grpc::ServerContext& context, const compiler::CompileRequest& request
            compiler::CompileResponse& result, debugger::TraceResponse* trace, unsigned steps) {
     if (request.code().empty() || request.code().size() > 10240 ||
         request.input().size() > byte_limit || !request.filename().empty() ||
-        (request.has_timeout_ms() && (request.timeout_ms() == 0 || request.timeout_ms() > 5000)))
-        return {StatusCode::INVALID_ARGUMENT, "Invalid source, input, filename or timeout (1-5000 ms)"};
+        (request.has_timeout_ms() && (request.timeout_ms() == 0 || request.timeout_ms() > 60000)))
+        return {StatusCode::INVALID_ARGUMENT, "Invalid source, input, filename or timeout (1-60000 ms)"};
     if (!slots.try_acquire()) return {StatusCode::RESOURCE_EXHAUSTED, "Compiler busy"};
     struct Release { ~Release() { slots.release(); } } release;
     try {
-        const auto deadline = Clock::now() + std::chrono::milliseconds(
-            request.has_timeout_ms() ? request.timeout_ms() : 2000);
         std::string diagnostic;
         const auto bytes = assemble(request.code(), diagnostic);
         if (!diagnostic.empty()) { result.set_error(diagnostic); return Status::OK; }
@@ -244,6 +242,8 @@ Status run(grpc::ServerContext& context, const compiler::CompileRequest& request
         };
         capture(0);
         bool finished = false;
+        const auto deadline = Clock::now() + std::chrono::milliseconds(
+            request.has_timeout_ms() ? request.timeout_ms() : 25000);
         for (unsigned step = 0; step < limit; ++step) {
             if (context.IsCancelled()) return {StatusCode::CANCELLED, "Request cancelled"};
             const auto remaining = std::chrono::duration_cast<std::chrono::microseconds>(

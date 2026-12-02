@@ -59,7 +59,7 @@ def validate(payload: dict) -> tuple[str, str, str, int]:
     code = payload.get("code", "")
     stdin = payload.get("input", "")
     filename = payload.get("filename", "")
-    timeout = payload.get("timeoutMs", 10_000)
+    timeout = payload.get("timeoutMs", 25_000)
     if not isinstance(code, str) or not code:
         raise RpcError(3, "Нет кода в теле запроса")
     if len(code.encode()) > MAX_CODE_BYTES:
@@ -102,6 +102,16 @@ async def read_limited(stream: asyncio.StreamReader) -> bytes:
     return bytes(result)
 
 
+async def send_input(writer: asyncio.StreamWriter, stdin: str) -> None:
+    try:
+        writer.write(stdin.encode())
+        await writer.drain()
+    except (BrokenPipeError, ConnectionResetError):
+        pass
+    finally:
+        writer.close()
+
+
 async def execute(code: str, stdin: str, filename: str, timeout_ms: int) -> dict:
     with tempfile.TemporaryDirectory(prefix="python-compile-") as directory:
         workdir = Path(directory)
@@ -122,20 +132,24 @@ async def execute(code: str, stdin: str, filename: str, timeout_ms: int) -> dict
             env={"PATH": "/usr/local/bin:/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
             preexec_fn=restrict_process,
         )
-        process.stdin.write(stdin.encode())
-        await process.stdin.drain()
-        process.stdin.close()
+        input_task = asyncio.create_task(send_input(process.stdin, stdin))
         stdout_task = asyncio.create_task(read_limited(process.stdout))
         stderr_task = asyncio.create_task(read_limited(process.stderr))
+        tasks = (input_task, stdout_task, stderr_task)
         try:
             async with asyncio.timeout(timeout_ms / 1000):
-                stdout, stderr = await asyncio.gather(stdout_task, stderr_task)
+                _, stdout, stderr = await asyncio.gather(*tasks)
                 await process.wait()
-        except (TimeoutError, RpcError) as error:
-            process.kill()
-            await process.wait()
-            stdout_task.cancel()
-            stderr_task.cancel()
+        except (TimeoutError, RpcError, asyncio.CancelledError) as error:
+            if process.returncode is None:
+                try:
+                    process.kill()
+                except ProcessLookupError:
+                    pass
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await process.communicate()
             if isinstance(error, TimeoutError):
                 return {"output": "", "error": f"Превышен лимит времени: {timeout_ms} мс", "registers": []}
             raise

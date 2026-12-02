@@ -12,7 +12,7 @@ data class CompilationCommand(
             "Превышен максимальный размер кода: 10 Кбайт"
         }
         require(filename.isEmpty() || input.isNotEmpty()) { "Нет входных данных для имени файла" }
-        require(timeoutMs in 0..60_000)
+        require(timeoutMs in 1..60_000) { "timeout_ms должен быть от 1 до 60000" }
     }
 }
 
