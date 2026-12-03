@@ -22,6 +22,7 @@ services:
       - csharp-backend
       - jvm-backend
       - php-backend
+      - js-backend
 
   compiler:
     build:
@@ -151,6 +152,23 @@ services:
     networks:
       - php-backend
 
+  js-compiler:
+    build: ./js
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 320m
+    cpus: 1.0
+    networks:
+      - js-backend
+
 networks:
   proxy:
     driver: bridge
@@ -161,6 +179,8 @@ networks:
   jvm-backend:
     internal: true
   php-backend:
+    internal: true
+  js-backend:
     internal: true
 
 volumes:

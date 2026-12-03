@@ -1,5 +1,17 @@
 http:
   routers:
+    js:
+      rule: "Host(`js.riscvcourse.ru`) && Path(`/riscvcourse.js.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: js
+      tls:
+        certResolver: myresolver
+    js-health:
+      rule: "Host(`js.riscvcourse.ru`) && Path(`/health`) && Method(`GET`)"
+      entryPoints: [websecure]
+      service: js-health
+      tls:
+        certResolver: myresolver
     csharp-run:
       rule: "Host(`cs.riscvcourse.ru`) && Path(`/riscvcourse.csharp.v1.Compiler/Run`)"
       entryPoints: [websecure]
@@ -76,6 +88,14 @@ http:
         sourceRange:
           - "31.31.201.43/32"
   services:
+    js:
+      loadBalancer:
+        servers:
+          - url: h2c://js-compiler:8080
+    js-health:
+      loadBalancer:
+        servers:
+          - url: http://js-compiler:8081
     php:
       loadBalancer:
         servers:

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package riscvcourse.js.v1;
+
+service Compiler {
+  rpc Compile(CompileRequest) returns (CompileResponse);
+}
+
+enum Language {
+  LANGUAGE_UNSPECIFIED = 0;
+  LANGUAGE_JS = 1;
+  LANGUAGE_TS = 2;
+  LANGUAGE_JUNO = 3;
+}
+
+message CompileRequest {
+  Language language = 1;
+  string code = 2;
+  optional uint32 timeout_ms = 3;
+}
+
+message CompileResponse {
+  bool success = 1;
+  string diagnostics = 2;
+  string javascript = 3;
+  string module_format = 4;
+}
