@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package riscvcourse.php.v1;
+
+option php_namespace = "Rpc\\Php";
+option php_metadata_namespace = "Rpc\\Metadata";
+
+service Compiler {
+  rpc Compile(CompileRequest) returns (CompileResponse);
+}
+
+message CompileRequest {
+  string code = 1;
+  optional uint32 timeout_ms = 2;
+}
+
+message CompileResponse {
+  bool success = 1;
+  string diagnostics = 2;
+}

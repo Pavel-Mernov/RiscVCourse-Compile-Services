@@ -1,5 +1,11 @@
 http:
   routers:
+    php:
+      rule: "Host(`php.riscvcourse.ru`) && Path(`/riscvcourse.php.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: php
+      tls:
+        certResolver: myresolver
     jvm-run:
       rule: "Host(`java.riscvcourse.ru`) && Path(`/riscvcourse.jvm.v1.Compiler/Run`)"
       entryPoints: [websecure]
@@ -49,6 +55,10 @@ http:
         sourceRange:
           - "31.31.201.43/32"
   services:
+    php:
+      loadBalancer:
+        servers:
+          - url: h2c://php-compiler:8080
     jvm:
       loadBalancer:
         servers:

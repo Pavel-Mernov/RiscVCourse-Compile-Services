@@ -8,13 +8,14 @@ Independent compilation services live in their own subdirectories.
 - [`csharp/`](csharp/) — ASP.NET Core gRPC service that compiles C# console solutions to .NET assemblies.
 - [`jvm/`](jvm/) — Kotlin/Spring Boot gRPC service that compiles Java and Kotlin to JVM 21 class JARs.
 - [`python/`](python/) — sandboxed FastAPI Python 3 compiler with the same gRPC-Web contract.
+- [`php/`](php/) — Laravel/PHP 8.4 gRPC syntactic validation through RoadRunner. See [deployment and smoke test](php/README.md).
 
 The root `docker-compose.yml` deploys the services and points each build at its subdirectory.
 
 All Compile RPCs accept an optional `timeout_ms` (`timeoutMs` in protobuf JSON).
 The default is 25,000 ms. Explicit limits must be between 1 and 60,000 ms.
 RISC-V, Python, and x86-64 ASM apply it to program execution. The C/C++,
-C#, and Java/Kotlin services apply it to compilation and return
+C#, Java/Kotlin, and PHP services apply it to compilation and return
 `DEADLINE_EXCEEDED` when that limit is reached.
 
 ## Dedicated compiler VM
