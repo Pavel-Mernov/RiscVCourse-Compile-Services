@@ -18,6 +18,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS compiler
 WORKDIR /app
 COPY --from=build /out/ ./
 ENV DOTNET_EnableDiagnostics=0
-USER 1654:1654
+# Match the owner of the shared runner's Unix socket.
+USER 65534:65534
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Compiler.dll"]
