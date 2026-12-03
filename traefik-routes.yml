@@ -1,5 +1,12 @@
 http:
   routers:
+    ccpp-run:
+      rule: "Host(`ccpp.riscvcourse.ru`) && Path(`/riscvcourse.ccpp.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [runner-checker]
+      service: ccpp
+      tls:
+        certResolver: myresolver
     php-run:
       rule: "Host(`php.riscvcourse.ru`) && Path(`/riscvcourse.php.v1.Compiler/Run`)"
       entryPoints: [websecure]

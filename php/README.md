@@ -13,6 +13,8 @@ dc() {
 }
 docker build --target runner -t riscvcourse-php-runner:local php &&
 install -D -m 644 jvm/runner/broker.py /usr/local/lib/riscvcourse-jvm/broker.py &&
+install -m 644 jvm/runner/riscvcourse-jvm-runner.service /etc/systemd/system/ &&
+systemctl daemon-reload &&
 systemctl restart riscvcourse-jvm-runner &&
 dc up -d --build --no-deps php-compiler &&
 dc up -d --force-recreate --no-deps traefik &&

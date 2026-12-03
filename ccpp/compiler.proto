@@ -3,6 +3,7 @@ package riscvcourse.ccpp.v1;
 
 service Compiler {
   rpc Compile(CompileRequest) returns (CompileResponse);
+  rpc Run(RunRequest) returns (RunResponse);
 }
 
 enum Language {
@@ -15,10 +16,24 @@ message CompileRequest {
   Language language = 1;
   string code = 2;
   optional uint32 timeout_ms = 3;
+  bool executable = 4;
 }
 
 message CompileResponse {
   bool success = 1;
   string diagnostics = 2;
   bytes object_file = 3;
+  bytes executable = 4;
+}
+
+message RunRequest {
+  bytes executable = 1;
+  string input = 2;
+  optional uint32 timeout_ms = 3;
+}
+
+message RunResponse {
+  bytes output = 1;
+  bytes error = 2;
+  bool timed_out = 3;
 }

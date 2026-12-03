@@ -1,4 +1,14 @@
 services:
+  ccpp-compiler:
+    environment:
+      CCPP_RUNNER_SOCKET: /runner/runner.sock
+    volumes:
+      - type: bind
+        source: /run/riscvcourse-jvm
+        target: /runner
+        read_only: true
+        bind:
+          create_host_path: false
   jvm-compiler:
     environment:
       JVM_RUNNER_SOCKET: /runner/runner.sock

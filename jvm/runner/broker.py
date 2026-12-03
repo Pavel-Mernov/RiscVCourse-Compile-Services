@@ -9,7 +9,8 @@ import uuid
 SOCKET = Path("/run/riscvcourse-jvm/runner.sock")
 JVM_IMAGE = "riscvcourse-jvm-runner:local"
 PHP_IMAGE = "riscvcourse-php-runner:local"
-SOURCE_LIMITS = {1: 1024 * 1024, 2: 1024 * 1024, 3: 64 * 1024}
+CCPP_IMAGE = "riscvcourse-ccpp-runner:local"
+ARTIFACT_LIMITS = {1: 1024 * 1024, 2: 1024 * 1024, 3: 64 * 1024, 4: 1024 * 1024}
 OUTPUT_LIMIT = 64 * 1024
 busy = False
 
@@ -53,8 +54,12 @@ async def remove_container(name):
 async def run(artifact, stdin, language, timeout):
     name = f"riscvcourse-runner-job-{uuid.uuid4().hex}"
     duration = f"{timeout / 1000:.3f}s"
-    if language == 3:
-        command = (PHP_IMAGE, duration, "/bin/sh", "/usr/local/bin/run-solution", str(len(artifact)))
+    options = ()
+    if language in (3, 4):
+        image = PHP_IMAGE if language == 3 else CCPP_IMAGE
+        command = (image, duration, "/bin/sh", "/usr/local/bin/run-solution", str(len(artifact)))
+        if language == 4:
+            options = ("--tmpfs", "/work:rw,exec,nosuid,nodev,size=4m,mode=1777")
     else:
         command = (JVM_IMAGE, duration, "/bin/sh", "/usr/local/bin/run-solution",
                    str(len(artifact)), "Main" if language == 1 else "MainKt")
@@ -64,7 +69,7 @@ async def run(artifact, stdin, language, timeout):
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=64",
         "--memory=192m", "--memory-swap=192m", "--cpus=1", "--log-driver=none",
         "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=4m,mode=1777",
-        *command,
+        *options, *command,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
     )
     tasks = (
@@ -115,7 +120,7 @@ async def handle(reader, writer):
     try:
         async with asyncio.timeout(3):
             timeout, language, artifact_size, input_size = struct.unpack(">IBII", await reader.readexactly(13))
-            if not (1 <= timeout <= 60_000 and 1 <= artifact_size <= SOURCE_LIMITS.get(language, 0)
+            if not (1 <= timeout <= 60_000 and 1 <= artifact_size <= ARTIFACT_LIMITS.get(language, 0)
                     and input_size <= 64 * 1024):
                 raise ValueError("Invalid job")
             artifact = await reader.readexactly(artifact_size)

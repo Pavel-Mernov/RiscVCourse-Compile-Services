@@ -1,4 +1,5 @@
 #include "compiler.grpc.pb.h"
+#include "sandbox_runner.h"
 
 #include <grpcpp/grpcpp.h>
 
@@ -46,7 +47,7 @@ std::string read_file(const std::string& path, size_t limit) {
     return result;
 }
 
-int run_compiler(bool cpp, const std::string& source, const std::string& object,
+int run_compiler(bool cpp, bool executable, const std::string& source, const std::string& artifact,
                  const std::string& diagnostics, unsigned timeout_ms) {
     std::vector<std::string> arguments{
         "/usr/bin/timeout", "--kill-after=1s", std::to_string(timeout_ms / 1000.0) + "s",
@@ -54,8 +55,9 @@ int run_compiler(bool cpp, const std::string& source, const std::string& object,
         cpp ? "/usr/bin/g++" : "/usr/bin/gcc",
         cpp ? "-std=c++20" : "-std=c17",
         "-fdiagnostics-color=never", "-fmax-errors=20", "-Wall", "-Wextra",
-        "-c", source, "-o", object,
     };
+    if (!executable) arguments.push_back("-c");
+    arguments.insert(arguments.end(), {source, "-o", artifact});
     std::vector<char*> argv;
     for (auto& arg : arguments) argv.push_back(arg.data());
     argv.push_back(nullptr);
@@ -83,6 +85,11 @@ int run_compiler(bool cpp, const std::string& source, const std::string& object,
 }
 
 class Compiler final : public rpc::Compiler::Service {
+    grpc::Status Run(grpc::ServerContext* context, const rpc::RunRequest* request,
+                     rpc::RunResponse* response) override {
+        return sandbox::run(*context, *request, *response);
+    }
+
     grpc::Status Compile(grpc::ServerContext* context, const rpc::CompileRequest* request,
                          rpc::CompileResponse* response) override {
         const auto language = request->language();
@@ -102,12 +109,12 @@ class Compiler final : public rpc::Compiler::Service {
             const bool cpp = language == rpc::LANGUAGE_CPP;
             const char* filename = cpp ? "main.cpp" : "main.c";
             const auto source = workspace.path(filename);
-            const auto object = workspace.path("main.o");
+            const auto artifact_path = workspace.path(request->executable() ? "main" : "main.o");
             const auto diagnostics = workspace.path("diagnostics");
             if (!(std::ofstream(source, std::ios::binary) << request->code()))
                 throw std::runtime_error("cannot write source");
 
-            const auto exit_code = run_compiler(cpp, source, object, diagnostics, timeout_ms);
+            const auto exit_code = run_compiler(cpp, request->executable(), source, artifact_path, diagnostics, timeout_ms);
             if (context->IsCancelled()) return {grpc::StatusCode::CANCELLED, "Request cancelled"};
             if (exit_code == 124 || exit_code == 137)
                 return {grpc::StatusCode::DEADLINE_EXCEEDED, "Compilation time limit exceeded"};
@@ -127,10 +134,11 @@ class Compiler final : public rpc::Compiler::Service {
             if (exit_code != 0) {
                 if (messages.empty()) messages = "Compilation failed or exceeded a resource limit";
             } else {
-                auto artifact = read_file(object, artifact_limit + 1);
+                auto artifact = read_file(artifact_path, artifact_limit + 1);
                 if (artifact.empty() || artifact.size() > artifact_limit)
-                    return {grpc::StatusCode::RESOURCE_EXHAUSTED, "Invalid object file size"};
-                response->set_object_file(std::move(artifact));
+                    return {grpc::StatusCode::RESOURCE_EXHAUSTED, "Invalid compiler artifact size"};
+                if (request->executable()) response->set_executable(std::move(artifact));
+                else response->set_object_file(std::move(artifact));
                 response->set_success(true);
             }
             response->set_diagnostics(std::move(messages));
@@ -148,7 +156,7 @@ int main() {
     Compiler compiler;
     grpc::ServerBuilder builder;
     builder.AddListeningPort("0.0.0.0:8080", grpc::InsecureServerCredentials());
-    builder.SetMaxReceiveMessageSize(72 * 1024);
+    builder.SetMaxReceiveMessageSize(1152 * 1024);
     builder.RegisterService(&compiler);
     auto server = builder.BuildAndStart();
     if (!server) return 1;
