@@ -1,5 +1,18 @@
 http:
   routers:
+    go:
+      rule: "Host(`go.riscvcourse.ru`) && Path(`/riscvcourse.go.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: go
+      tls:
+        certResolver: myresolver
+    go-run:
+      rule: "Host(`go.riscvcourse.ru`) && Path(`/riscvcourse.go.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [runner-checker]
+      service: go
+      tls:
+        certResolver: myresolver
     js-run:
       rule: "Host(`js.riscvcourse.ru`) && Path(`/riscvcourse.js.v1.Compiler/Run`)"
       entryPoints: [websecure]
@@ -95,6 +108,10 @@ http:
         sourceRange:
           - "31.31.201.43/32"
   services:
+    go:
+      loadBalancer:
+        servers:
+          - url: h2c://go-compiler:8080
     js:
       loadBalancer:
         servers:

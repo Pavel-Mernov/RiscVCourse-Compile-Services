@@ -11,9 +11,10 @@ JVM_IMAGE = "riscvcourse-jvm-runner:local"
 PHP_IMAGE = "riscvcourse-php-runner:local"
 CCPP_IMAGE = "riscvcourse-ccpp-runner:local"
 JS_IMAGE = "riscvcourse-js-runner:local"
-SINGLE_ARTIFACT_IMAGES = {3: PHP_IMAGE, 4: CCPP_IMAGE, 5: "riscvcourse-csharp-runner:local", 6: JS_IMAGE, 7: JS_IMAGE}
+SINGLE_ARTIFACT_IMAGES = {3: PHP_IMAGE, 4: CCPP_IMAGE, 5: "riscvcourse-csharp-runner:local", 6: JS_IMAGE, 7: JS_IMAGE,
+                          8: "riscvcourse-go-runner:local"}
 ARTIFACT_LIMITS = {1: 1024 * 1024, 2: 1024 * 1024, 3: 64 * 1024, 4: 1024 * 1024, 5: 1024 * 1024,
-                   6: 512 * 1024, 7: 512 * 1024}
+                   6: 512 * 1024, 7: 512 * 1024, 8: 8 * 1024 * 1024}
 OUTPUT_LIMIT = 64 * 1024
 busy = False
 
@@ -63,6 +64,8 @@ async def run(artifact, stdin, language, timeout):
         command = (image, duration, "/bin/sh", "/usr/local/bin/run-solution", str(len(artifact)))
         if language == 4:
             options = ("--tmpfs", "/work:rw,exec,nosuid,nodev,size=4m,mode=1777")
+        if language == 8:
+            options = ("--tmpfs", "/work:rw,exec,nosuid,nodev,size=12m,mode=1777")
         if language in (6, 7):
             command += ("cjs" if language == 6 else "mjs",)
     else:

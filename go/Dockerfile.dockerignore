@@ -1,0 +1,8 @@
+**
+!go/
+!go/*.go
+!go/go.mod
+!go/go.sum
+!go/compiler.proto
+!ccpp/
+!ccpp/runner.sh

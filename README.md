@@ -10,6 +10,7 @@ Independent compilation services live in their own subdirectories.
 - [`python/`](python/) — sandboxed FastAPI Python 3 compiler with the same gRPC-Web contract.
 - [`php/`](php/) — Laravel/PHP 8.4 gRPC syntactic validation through RoadRunner. See [deployment and smoke test](php/README.md).
 - [`js/`](js/) — Node.js, Express and TypeScript gRPC compiler for JavaScript, TypeScript and JunoScript.
+- [`go/`](go/) — Go gRPC compiler and sandboxed test execution for Go submissions.
 
 The root `docker-compose.yml` deploys the services and points each build at its subdirectory.
 

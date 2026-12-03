@@ -23,6 +23,7 @@ services:
       - jvm-backend
       - php-backend
       - js-backend
+      - go-backend
 
   compiler:
     build:
@@ -169,6 +170,26 @@ services:
     networks:
       - js-backend
 
+  go-compiler:
+    build:
+      context: .
+      dockerfile: go/Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
+      - /cache:rw,noexec,nosuid,nodev,size=160m,uid=65534,gid=65534,mode=0700
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 640m
+    cpus: 2.0
+    networks:
+      - go-backend
+
 networks:
   proxy:
     driver: bridge
@@ -181,6 +202,8 @@ networks:
   php-backend:
     internal: true
   js-backend:
+    internal: true
+  go-backend:
     internal: true
 
 volumes:
