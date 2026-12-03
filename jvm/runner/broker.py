@@ -7,7 +7,9 @@ import uuid
 
 
 SOCKET = Path("/run/riscvcourse-jvm/runner.sock")
-IMAGE = "riscvcourse-jvm-runner:local"
+JVM_IMAGE = "riscvcourse-jvm-runner:local"
+PHP_IMAGE = "riscvcourse-php-runner:local"
+SOURCE_LIMITS = {1: 1024 * 1024, 2: 1024 * 1024, 3: 64 * 1024}
 OUTPUT_LIMIT = 64 * 1024
 busy = False
 
@@ -25,9 +27,9 @@ async def read_output(stream):
     return bytes(result)
 
 
-async def send_input(process, jar, stdin):
+async def send_input(process, artifact, stdin):
     try:
-        process.stdin.write(jar)
+        process.stdin.write(artifact)
         process.stdin.write(stdin)
         await process.stdin.drain()
     except (BrokenPipeError, ConnectionResetError):
@@ -48,20 +50,25 @@ async def remove_container(name):
         await cleanup.wait()
 
 
-async def run(jar, stdin, language, timeout):
-    name = f"riscvcourse-jvm-job-{uuid.uuid4().hex}"
+async def run(artifact, stdin, language, timeout):
+    name = f"riscvcourse-runner-job-{uuid.uuid4().hex}"
+    duration = f"{timeout / 1000:.3f}s"
+    if language == 3:
+        command = (PHP_IMAGE, duration, "/bin/sh", "/usr/local/bin/run-solution", str(len(artifact)))
+    else:
+        command = (JVM_IMAGE, duration, "/bin/sh", "/usr/local/bin/run-solution",
+                   str(len(artifact)), "Main" if language == 1 else "MainKt")
     process = await asyncio.create_subprocess_exec(
         "/usr/bin/docker", "run", "--rm", "-i", "--pull=never",
         "--name", name, "--runtime=runsc", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=64",
         "--memory=192m", "--memory-swap=192m", "--cpus=1", "--log-driver=none",
         "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=4m,mode=1777",
-        IMAGE, f"{timeout / 1000:.3f}s", "/bin/sh", "/usr/local/bin/run-solution",
-        str(len(jar)), "Main" if language == 1 else "MainKt",
+        *command,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
     )
     tasks = (
-        asyncio.create_task(send_input(process, jar, stdin)),
+        asyncio.create_task(send_input(process, artifact, stdin)),
         asyncio.create_task(read_output(process.stdout)),
         asyncio.create_task(read_output(process.stderr)),
     )
@@ -107,13 +114,13 @@ async def handle(reader, writer):
     busy = True
     try:
         async with asyncio.timeout(3):
-            timeout, language, jar_size, input_size = struct.unpack(">IBII", await reader.readexactly(13))
-            if not (1 <= timeout <= 60_000 and language in (1, 2)
-                    and 1 <= jar_size <= 1024 * 1024 and input_size <= 64 * 1024):
+            timeout, language, artifact_size, input_size = struct.unpack(">IBII", await reader.readexactly(13))
+            if not (1 <= timeout <= 60_000 and 1 <= artifact_size <= SOURCE_LIMITS.get(language, 0)
+                    and input_size <= 64 * 1024):
                 raise ValueError("Invalid job")
-            jar = await reader.readexactly(jar_size)
+            artifact = await reader.readexactly(artifact_size)
             stdin = await reader.readexactly(input_size)
-        result = await run(jar, stdin, language, timeout)
+        result = await run(artifact, stdin, language, timeout)
     except (OSError, TimeoutError, ValueError, asyncio.IncompleteReadError):
         result = (3, b"", b"")
     finally:

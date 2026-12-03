@@ -1,5 +1,12 @@
 http:
   routers:
+    php-run:
+      rule: "Host(`php.riscvcourse.ru`) && Path(`/riscvcourse.php.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [runner-checker]
+      service: php
+      tls:
+        certResolver: myresolver
     php:
       rule: "Host(`php.riscvcourse.ru`) && Path(`/riscvcourse.php.v1.Compiler/Compile`)"
       entryPoints: [websecure]
@@ -9,7 +16,7 @@ http:
     jvm-run:
       rule: "Host(`java.riscvcourse.ru`) && Path(`/riscvcourse.jvm.v1.Compiler/Run`)"
       entryPoints: [websecure]
-      middlewares: [jvm-run-checker]
+      middlewares: [runner-checker]
       service: jvm
       tls:
         certResolver: myresolver
@@ -50,7 +57,7 @@ http:
       tls:
         certResolver: myresolver
   middlewares:
-    jvm-run-checker:
+    runner-checker:
       ipAllowList:
         sourceRange:
           - "31.31.201.43/32"

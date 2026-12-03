@@ -16,7 +16,13 @@ RUN mkdir generated \
     && protoc --php_out=generated compiler.proto \
     && composer install --no-dev --no-interaction --prefer-dist --classmap-authoritative
 
-FROM base
+FROM php:8.4-cli-alpine3.23 AS runner
+RUN apk add --no-cache coreutils
+COPY runner.sh /usr/local/bin/run-solution
+USER 65534:65534
+ENTRYPOINT ["/usr/bin/timeout", "--signal=TERM", "--kill-after=1s"]
+
+FROM base AS compiler
 COPY --from=roadrunner /usr/bin/rr /usr/local/bin/rr
 WORKDIR /app
 COPY --from=build /app /app

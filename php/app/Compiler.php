@@ -6,6 +6,8 @@ namespace App;
 
 use Rpc\Php\CompileRequest;
 use Rpc\Php\CompileResponse;
+use Rpc\Php\RunRequest;
+use Rpc\Php\RunResponse;
 use Spiral\RoadRunner\GRPC\ContextInterface;
 use Spiral\RoadRunner\GRPC\Exception\GRPCException;
 use Spiral\RoadRunner\GRPC\StatusCode;
@@ -14,6 +16,15 @@ use Symfony\Component\Process\Process;
 
 final class Compiler implements CompilerInterface
 {
+    public function __construct(private readonly SandboxRunner $runner)
+    {
+    }
+
+    public function Run(ContextInterface $context, RunRequest $request): RunResponse
+    {
+        return $this->runner->run($request);
+    }
+
     public function Compile(ContextInterface $context, CompileRequest $request): CompileResponse
     {
         $code = $request->getCode();
