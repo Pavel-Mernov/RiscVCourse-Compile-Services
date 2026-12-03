@@ -1,5 +1,12 @@
 http:
   routers:
+    csharp-run:
+      rule: "Host(`cs.riscvcourse.ru`) && Path(`/riscvcourse.csharp.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [runner-checker]
+      service: csharp
+      tls:
+        certResolver: myresolver
     ccpp-run:
       rule: "Host(`ccpp.riscvcourse.ru`) && Path(`/riscvcourse.ccpp.v1.Compiler/Run`)"
       entryPoints: [websecure]

@@ -10,7 +10,8 @@ SOCKET = Path("/run/riscvcourse-jvm/runner.sock")
 JVM_IMAGE = "riscvcourse-jvm-runner:local"
 PHP_IMAGE = "riscvcourse-php-runner:local"
 CCPP_IMAGE = "riscvcourse-ccpp-runner:local"
-ARTIFACT_LIMITS = {1: 1024 * 1024, 2: 1024 * 1024, 3: 64 * 1024, 4: 1024 * 1024}
+SINGLE_ARTIFACT_IMAGES = {3: PHP_IMAGE, 4: CCPP_IMAGE, 5: "riscvcourse-csharp-runner:local"}
+ARTIFACT_LIMITS = {1: 1024 * 1024, 2: 1024 * 1024, 3: 64 * 1024, 4: 1024 * 1024, 5: 1024 * 1024}
 OUTPUT_LIMIT = 64 * 1024
 busy = False
 
@@ -55,8 +56,8 @@ async def run(artifact, stdin, language, timeout):
     name = f"riscvcourse-runner-job-{uuid.uuid4().hex}"
     duration = f"{timeout / 1000:.3f}s"
     options = ()
-    if language in (3, 4):
-        image = PHP_IMAGE if language == 3 else CCPP_IMAGE
+    if language in SINGLE_ARTIFACT_IMAGES:
+        image = SINGLE_ARTIFACT_IMAGES[language]
         command = (image, duration, "/bin/sh", "/usr/local/bin/run-solution", str(len(artifact)))
         if language == 4:
             options = ("--tmpfs", "/work:rw,exec,nosuid,nodev,size=4m,mode=1777")

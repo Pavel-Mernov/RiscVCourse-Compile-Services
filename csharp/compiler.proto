@@ -4,6 +4,19 @@ option csharp_namespace = "RiscVCourse.CSharp.Rpc";
 
 service Compiler {
   rpc Compile(CompileRequest) returns (CompileResponse);
+  rpc Run(RunRequest) returns (RunResponse);
+}
+
+message RunRequest {
+  bytes assembly = 1;
+  string input = 2;
+  optional uint32 timeout_ms = 3;
+}
+
+message RunResponse {
+  bytes output = 1;
+  bytes error = 2;
+  bool timed_out = 3;
 }
 
 message CompileRequest {

@@ -12,7 +12,7 @@ builder.WebHost.ConfigureKestrel(options =>
     options.ListenAnyIP(8080, endpoint => endpoint.Protocols = HttpProtocols.Http2));
 builder.Services.AddGrpc(options =>
 {
-    options.MaxReceiveMessageSize = 72 * 1024;
+    options.MaxReceiveMessageSize = 1152 * 1024;
     options.MaxSendMessageSize = 2 * 1024 * 1024;
 });
 builder.Services.AddSingleton<CompilerService>();
@@ -39,6 +39,9 @@ public sealed class CompilerService : Compiler.CompilerBase
         if (references.Length == 0)
             throw new InvalidOperationException("No .NET reference assemblies found");
     }
+
+    public override Task<RunResponse> Run(RunRequest request, ServerCallContext context) =>
+        SandboxRunner.RunAsync(request, context.CancellationToken);
 
     public override async Task<CompileResponse> Compile(CompileRequest request, ServerCallContext context)
     {
