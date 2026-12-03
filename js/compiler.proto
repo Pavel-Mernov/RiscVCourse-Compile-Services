@@ -4,6 +4,7 @@ package riscvcourse.js.v1;
 
 service Compiler {
   rpc Compile(CompileRequest) returns (CompileResponse);
+  rpc Run(RunRequest) returns (RunResponse);
 }
 
 enum Language {
@@ -24,4 +25,17 @@ message CompileResponse {
   string diagnostics = 2;
   string javascript = 3;
   string module_format = 4;
+}
+
+message RunRequest {
+  string javascript = 1;
+  string module_format = 2;
+  string input = 3;
+  optional uint32 timeout_ms = 4;
+}
+
+message RunResponse {
+  bytes output = 1;
+  bytes error = 2;
+  bool timed_out = 3;
 }

@@ -1,5 +1,12 @@
 http:
   routers:
+    js-run:
+      rule: "Host(`js.riscvcourse.ru`) && Path(`/riscvcourse.js.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [runner-checker]
+      service: js
+      tls:
+        certResolver: myresolver
     js:
       rule: "Host(`js.riscvcourse.ru`) && Path(`/riscvcourse.js.v1.Compiler/Compile`)"
       entryPoints: [websecure]

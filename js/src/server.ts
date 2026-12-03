@@ -2,7 +2,8 @@ import * as grpc from '@grpc/grpc-js'
 import { loadSync } from '@grpc/proto-loader'
 import express from 'express'
 import { join } from 'node:path'
-import { compile, sourceLimit, WorkerTimeout, type CompileResult, type Language } from './compiler'
+import { artifactLimit, compile, sourceLimit, WorkerTimeout, type CompileResult, type Language } from './compiler'
+import { runRequest } from './runner'
 
 interface CompileRequest { language?: number; code?: string; timeoutMs?: number }
 
@@ -48,8 +49,8 @@ const proto = grpc.loadPackageDefinition(definition) as unknown as {
 }
 const { Compiler } = proto.riscvcourse.js.v1
 
-const server = new grpc.Server({ 'grpc.max_receive_message_length': 72 * 1024 })
-server.addService(Compiler.service, { compile: compileRequest })
+const server = new grpc.Server({ 'grpc.max_receive_message_length': artifactLimit + 72 * 1024 })
+server.addService(Compiler.service, { compile: compileRequest, run: runRequest })
 
 const app = express()
 app.disable('x-powered-by')
