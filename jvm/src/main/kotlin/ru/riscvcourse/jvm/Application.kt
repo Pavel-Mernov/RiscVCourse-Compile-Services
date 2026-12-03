@@ -15,6 +15,8 @@ import ru.riscvcourse.jvm.rpc.CompileRequest
 import ru.riscvcourse.jvm.rpc.CompileResponse
 import ru.riscvcourse.jvm.rpc.CompilerGrpc
 import ru.riscvcourse.jvm.rpc.Language
+import ru.riscvcourse.jvm.rpc.RunRequest
+import ru.riscvcourse.jvm.rpc.RunResponse
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -28,8 +30,8 @@ class Application {
     @Bean(destroyMethod = "stop")
     fun grpcServer(): Server = Server.builder()
         .http(8080)
-        .maxRequestLength(80 * 1024L)
-        .requestTimeoutMillis(65_000)
+        .maxRequestLength(1152 * 1024L)
+        .requestTimeoutMillis(75_000)
         .service(GrpcService.builder().addService(CompilerService())
             .useBlockingTaskExecutor(true).build())
         .build()
@@ -45,6 +47,19 @@ private class CompilerService : CompilerGrpc.CompilerImplBase() {
     private val slot = Semaphore(1)
     private val jdk = Path.of(System.getProperty("java.home"), "bin")
     private val toolchain = Path.of("/app/toolchain")
+    private val runner = SandboxRunner()
+
+    override fun run(request: RunRequest, observer: StreamObserver<RunResponse>) {
+        try {
+            observer.onNext(runner.run(request))
+            observer.onCompleted()
+        } catch (error: StatusRuntimeException) {
+            observer.onError(error)
+        } catch (error: Exception) {
+            logger.warn("JVM runner connection failed", error)
+            observer.onError(Status.UNAVAILABLE.withDescription("JVM runner unavailable").asRuntimeException())
+        }
+    }
 
     override fun compile(request: CompileRequest, observer: StreamObserver<CompileResponse>) {
         val extension = when (request.language) {

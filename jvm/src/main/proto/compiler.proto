@@ -6,6 +6,7 @@ option java_multiple_files = true;
 
 service Compiler {
   rpc Compile(CompileRequest) returns (CompileResponse);
+  rpc Run(RunRequest) returns (RunResponse);
 }
 
 enum Language {
@@ -25,4 +26,17 @@ message CompileResponse {
   bool success = 1;
   string diagnostics = 2;
   bytes jar = 3;
+}
+
+message RunRequest {
+  Language language = 1;
+  bytes jar = 2;
+  string input = 3;
+  optional uint32 timeout_ms = 4;
+}
+
+message RunResponse {
+  string output = 1;
+  string error = 2;
+  bool timed_out = 3;
 }

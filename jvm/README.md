@@ -29,3 +29,5 @@ Both calls should return `success: true` and a base64 `jar`. The default
 filename is `Main.java` or `Main.kt`. For a different public Java class,
 set `filename` to its matching Java filename. Requests are limited to
 64 KiB of source. Compiler time defaults to 25 seconds.
+
+For private per-test execution, see [the gVisor runner setup](runner/README.md).

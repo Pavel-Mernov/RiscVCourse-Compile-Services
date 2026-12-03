@@ -1,5 +1,12 @@
 http:
   routers:
+    jvm-run:
+      rule: "Host(`java.riscvcourse.ru`) && Path(`/riscvcourse.jvm.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [jvm-run-checker]
+      service: jvm
+      tls:
+        certResolver: myresolver
     jvm:
       rule: "Host(`java.riscvcourse.ru`) && Path(`/riscvcourse.jvm.v1.Compiler/Compile`)"
       entryPoints: [websecure]
@@ -36,6 +43,11 @@ http:
       service: python
       tls:
         certResolver: myresolver
+  middlewares:
+    jvm-run-checker:
+      ipAllowList:
+        sourceRange:
+          - "31.31.201.43/32"
   services:
     jvm:
       loadBalancer:
