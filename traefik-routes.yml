@@ -1,5 +1,18 @@
 http:
   routers:
+    rust:
+      rule: "Host(`rust.riscvcourse.ru`) && Path(`/riscvcourse.rust.v1.Compiler/Compile`)"
+      entryPoints: [websecure]
+      service: rust
+      tls:
+        certResolver: myresolver
+    rust-run:
+      rule: "Host(`rust.riscvcourse.ru`) && Path(`/riscvcourse.rust.v1.Compiler/Run`)"
+      entryPoints: [websecure]
+      middlewares: [runner-checker]
+      service: rust
+      tls:
+        certResolver: myresolver
     go:
       rule: "Host(`go.riscvcourse.ru`) && Path(`/riscvcourse.go.v1.Compiler/Compile`)"
       entryPoints: [websecure]
@@ -108,6 +121,10 @@ http:
         sourceRange:
           - "31.31.201.43/32"
   services:
+    rust:
+      loadBalancer:
+        servers:
+          - url: h2c://rust-compiler:8080
     go:
       loadBalancer:
         servers:

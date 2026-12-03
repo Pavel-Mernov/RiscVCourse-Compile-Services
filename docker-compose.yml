@@ -24,6 +24,7 @@ services:
       - php-backend
       - js-backend
       - go-backend
+      - rust-backend
 
   compiler:
     build:
@@ -190,6 +191,25 @@ services:
     networks:
       - go-backend
 
+  rust-compiler:
+    build:
+      context: .
+      dockerfile: rust/Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 2.0
+    networks:
+      - rust-backend
+
 networks:
   proxy:
     driver: bridge
@@ -204,6 +224,8 @@ networks:
   js-backend:
     internal: true
   go-backend:
+    internal: true
+  rust-backend:
     internal: true
 
 volumes:

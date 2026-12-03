@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package riscvcourse.rust.v1;
+
+service Compiler {
+  rpc Compile(CompileRequest) returns (CompileResponse);
+  rpc Run(RunRequest) returns (RunResponse);
+}
+
+message CompileRequest {
+  string code = 1;
+  optional uint32 timeout_ms = 2;
+}
+
+message CompileResponse {
+  bool success = 1;
+  string diagnostics = 2;
+  bytes executable = 3;
+}
+
+message RunRequest {
+  bytes executable = 1;
+  string input = 2;
+  optional uint32 timeout_ms = 3;
+}
+
+message RunResponse {
+  bytes output = 1;
+  bytes error = 2;
+  bool timed_out = 3;
+}

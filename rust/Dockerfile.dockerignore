@@ -1,0 +1,10 @@
+**
+!rust/
+!rust/Cargo.toml
+!rust/Cargo.lock
+!rust/build.rs
+!rust/compiler.proto
+!rust/src/
+!rust/src/*.rs
+!ccpp/
+!ccpp/runner.sh
