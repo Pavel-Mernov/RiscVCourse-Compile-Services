@@ -7,9 +7,13 @@
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
-    "@junoscript/juno": "0.1.2",
-    "express": "^5.1.0",
-    "typescript": "~5.9.3"
+    "@junoscript/juno": "0.1.3",
+    "@typescript/typescript6": "^6.0.2",
+    "express": "^5.3.0"
   },
-  "devDependencies": { "@types/express": "^5.0.0", "@types/node": "^22.0.0" }
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
 }

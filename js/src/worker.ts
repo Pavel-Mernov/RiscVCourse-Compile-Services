@@ -26,7 +26,7 @@ function compileJavascript(code: string): CompileResult {
 }
 
 function compileTypescript(code: string): CompileResult {
-  const ts = require('typescript') as typeof import('typescript')
+  const ts = require('@typescript/typescript6') as typeof import('@typescript/typescript6')
   const result = ts.transpileModule(code, {
     fileName: 'solution.cts', reportDiagnostics: true,
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, isolatedModules: true },
@@ -44,22 +44,23 @@ function compileTypescript(code: string): CompileResult {
   return { success: true, javascript: result.outputText, moduleFormat: 'commonjs' }
 }
 
-function hasExternalImport(ast: unknown): boolean {
+function hasExternalImport(ast: unknown, modules: Record<string, unknown>): boolean {
   const pending = [ast]
   while (pending.length > 0) {
     const node = pending.pop()
     if (typeof node !== 'object' || node === null) continue
     const record = node as Record<string, unknown>
     if (record.kind === 'Import' && typeof record.module === 'string' &&
-        !/^(?:types|juno(?::[a-z0-9_-]+)?)$/i.test(record.module)) return true
+        !Object.hasOwn(modules, record.module)) return true
     pending.push(...Object.values(record))
   }
   return false
 }
 
 function compileJuno(code: string): CompileResult {
-  // Juno 0.1.2 exposes its runtime but ships its compiler APIs as internal files.
+  // Juno 0.1.3 exposes its runtime but ships its compiler APIs as internal files.
   const runtime = require.resolve('@junoscript/juno')
+  const { modules } = require('@junoscript/juno/modules') as { modules: Record<string, unknown> }
   const { parse } = require(join(runtime, '../../Lexer/parser.js')) as { parse: (code: string) => unknown }
   const { analyze } = require(join(runtime, '../../vscode-junoscript/src/language.js')) as {
     analyze: (code: string, path: string) => { diagnostics: { line: number; column: number; message: string }[] } | undefined
@@ -70,7 +71,7 @@ function compileJuno(code: string): CompileResult {
   } catch (error) {
     return { success: false, diagnostics: error instanceof Error ? error.message : 'Invalid JunoScript' }
   }
-  if (hasExternalImport(ast)) {
+  if (hasExternalImport(ast, modules)) {
     return { success: false, diagnostics: 'Only built-in JunoScript imports are supported in a single-file solution' }
   }
   const diagnostics = analyze(code, '/tmp/solution.jn')?.diagnostics ?? []
